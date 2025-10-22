@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线网页计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .calculator-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        .calculator-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .calculator-header h1 {
+            color: #333;
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .calculator-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .display {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .expression {
+            font-size: 18px;
+            color: #6c757d;
+            margin-bottom: 5px;
+            min-height: 25px;
+            word-break: break-all;
+        }
+
+        .result {
+            font-size: 32px;
+            font-weight: 600;
+            color: #333;
+            min-height: 40px;
+            word-break: break-all;
+        }
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .btn {
+            background: #fff;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 20px 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 60px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-number {
+            background: #f8f9fa;
+            color: #333;
+        }
+
+        .btn-number:hover {
+            background: #e9ecef;
+            border-color: #dee2e6;
+        }
+
+        .btn-operator {
+            background: #007bff;
+            color: white;
+            border-color: #007bff;
+        }
+
+        .btn-operator:hover {
+            background: #0056b3;
+            border-color: #0056b3;
+        }
+
+        .btn-function {
+            background: #6c757d;
+            color: white;
+            border-color: #6c757d;
+        }
+
+        .btn-function:hover {
+            background: #545b62;
+            border-color: #545b62;
+        }
+
+        .btn-equals {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+            grid-column: span 2;
+        }
+
+        .btn-equals:hover {
+            background: #1e7e34;
+            border-color: #1e7e34;
+        }
+
+        .btn-clear {
+            background: #dc3545;
+            color: white;
+            border-color: #dc3545;
+        }
+
+        .btn-clear:hover {
+            background: #c82333;
+            border-color: #c82333;
+        }
+
+        .history-panel {
+            margin-top: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #6c757d;
+            margin-bottom: 10px;
+        }
+
+        .history-item {
+            font-size: 12px;
+            color: #495057;
+            padding: 5px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .error {
+            color: #dc3545;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            .calculator-container {
+                padding: 20px;
+            }
+            
+            .btn {
+                padding: 15px 8px;
+                font-size: 16px;
+                min-height: 50px;
+            }
+            
+            .result {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator-header">
+            <h1>在线计算器</h1>
+            <p>支持基本数学运算和高级功能</p>
+        </div>
+        
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        
+        <div class="buttons-grid">
+            <!-- 第一行 -->
+            <button class="btn btn-clear" onclick="clearAll()">C</button>
+            <button class="btn btn-function" onclick="backspace()">⌫</button>
+            <button class="btn btn-function" onclick="appendToExpression('(')">(</button>
+            <button class="btn btn-function" onclick="appendToExpression(')')">)</button>
+            
+            <!-- 第二行 -->
+            <button class="btn btn-number" onclick="appendToExpression('7')">7</button>
+            <button class="btn btn-number" onclick="appendToExpression('8')">8</button>
+            <button class="btn btn-number" onclick="appendToExpression('9')">9</button>
+            <button class="btn btn-operator" onclick="appendToExpression('÷')">÷</button>
+            
+            <!-- 第三行 -->
+            <button class="btn btn-number" onclick="appendToExpression('4')">4</button>
+            <button class="btn btn-number" onclick="appendToExpression('5')">5</button>
+            <button class="btn btn-number" onclick="appendToExpression('6')">6</button>
+            <button class="btn btn-operator" onclick="appendToExpression('×')">×</button>
+            
+            <!-- 第四行 -->
+            <button class="btn btn-number" onclick="appendToExpression('1')">1</button>
+            <button class="btn btn-number" onclick="appendToExpression('2')">2</button>
+            <button class="btn btn-number" onclick="appendToExpression('3')">3</button>
+            <button class="btn btn-operator" onclick="appendToExpression('-')">-</button>
+            
+            <!-- 第五行 -->
+            <button class="btn btn-number" onclick="appendToExpression('0')">0</button>
+            <button class="btn btn-number" onclick="appendToExpression('.')">.</button>
+            <button class="btn btn-function" onclick="appendToExpression('%')">%</button>
+            <button class="btn btn-operator" onclick="appendToExpression('+')">+</button>
+            
+            <!-- 第六行 -->
+            <button class="btn btn-function" onclick="appendToExpression('√')">√</button>
+            <button class="btn btn-function" onclick="appendToExpression('^')">x²</button>
+            <button class="btn btn-equals" onclick="calculate()">=</button>
+        </div>
+        
+        <div class="history-panel">
+            <div class="history-title">计算历史</div>
+            <div id="history-list">
+                <div class="history-item">暂无历史记录</div>
+            </div>
+        </div>
+        
+        <div class="error" id="error-message"></div>
+    </div>
+
+    <script>
+        let currentExpression = '';
+        let history = [];
+
+        // 更新显示
+        function updateDisplay() {
+            document.getElementById('expression').textContent = currentExpression || '0';
+        }
+
+        // 添加到表达式
+        function appendToExpression(value) {
+            currentExpression += value;
+            updateDisplay();
+            clearError();
+        }
+
+        // 清空所有
+        function clearAll() {
+            currentExpression = '';
+            document.getElementById('result').textContent = '0';
+            updateDisplay();
+            clearError();
+        }
+
+        // 退格
+        function backspace() {
+            currentExpression = currentExpression.slice(0, -1);
+            updateDisplay();
+            clearError();
+        }
+
+        // 清除错误信息
+        function clearError() {
+            document.getElementById('error-message').textContent = '';
+        }
+
+        // 计算表达式
+        async function calculate() {
+            if (!currentExpression) return;
+
+            // 显示加载状态
+            document.querySelector('.calculator-container').classList.add('loading');
+
+            try {
+                const response = await fetch('/calculate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ expression: currentExpression })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    document.getElementById('error-message').textContent = data.error;
+                    document.getElementById('result').textContent = '错误';
+                } else {
+                    // 添加到历史记录
+                    const historyItem = `${currentExpression} = ${data.result}`;
+                    history.unshift(historyItem);
+                    updateHistory();
+                    
+                    // 显示结果
+                    document.getElementById('result').textContent = data.result;
+                    currentExpression = data.result.toString();
+                }
+            } catch (error) {
+                document.getElementById('error-message').textContent = '网络错误，请重试';
+                document.getElementById('result').textContent = '错误';
+            } finally {
+                document.querySelector('.calculator-container').classList.remove('loading');
+            }
+        }
+
+        // 更新历史记录
+        function updateHistory() {
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="history-item">暂无历史记录</div>';
+                return;
+            }
+            
+            history.slice(0, 5).forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.textContent = item;
+                div.onclick = () => {
+                    const parts = item.split(' = ');
+                    if (parts.length === 2) {
+                        currentExpression = parts[0];
+                        document.getElementById('result').textContent = parts[1];
+                        updateDisplay();
+                        clearError();
+                    }
+                };
+                historyList.appendChild(div);
+            });
+        }
+
+        // 键盘支持
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                appendToExpression(key);
+            } else if (key === '.') {
+                appendToExpression('.');
+            } else if (key === '+') {
+                appendToExpression('+');
+            } else if (key === '-') {
+                appendToExpression('-');
+            } else if (key === '*') {
+                appendToExpression('×');
+            } else if (key === '/') {
+                event.preventDefault();
+                appendToExpression('÷');
+            } else if (key === 'Enter' || key === '=') {
+                event.preventDefault();
+                calculate();
+            } else if (key === 'Escape') {
+                clearAll();
+            } else if (key === 'Backspace') {
+                backspace();
+            } else if (key === '(') {
+                appendToExpression('(');
+            } else if (key === ')') {
+                appendToExpression(')');
+            } else if (key === '%') {
+                appendToExpression('%');
+            }
+        });
+
+        // 初始化显示
+        updateDisplay();
+    </script>
+</body>
+</html>
